@@ -25,6 +25,8 @@ sealed interface Route : NavKey {
     @Serializable
     data object History : Route
     @Serializable
+    data object Profile : Route
+    @Serializable
     data class Edit(val requestId: String) : Route
     @Serializable
     data class RequestsMap(

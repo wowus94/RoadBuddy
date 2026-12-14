@@ -114,4 +114,15 @@
     <string name="auth_error_password_too_short">Пароль должен содержать не менее 6 символов</string>
     <string name="auth_error_confirm_required">Подтвердите пароль</string>
     <string name="auth_error_passwords_mismatch">Пароли не совпадают</string>
+
+    <!-- Profile Screen -->
+    <string name="nav_profile">Профиль</string>
+    <string name="profile_title">Профиль</string>
+    <string name="profile_account_section">Аккаунт</string>
+    <string name="profile_account_subtitle">Аккаунт RoadBuddy</string>
+    <string name="profile_stats_section">Статистика</string>
+    <string name="profile_created_requests">Создано</string>
+    <string name="profile_active_help">Помогаю</string>
+    <string name="profile_completed_requests">Завершено</string>
+    <string name="profile_email_unknown">Эл. почта не указана</string>
 </resources>

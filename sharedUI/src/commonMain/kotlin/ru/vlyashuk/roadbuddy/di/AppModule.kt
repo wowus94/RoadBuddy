@@ -48,6 +48,7 @@ import ru.vlyashuk.roadbuddy.presentation.home.HomeViewModel
 import ru.vlyashuk.roadbuddy.presentation.login.LoginViewModel
 import ru.vlyashuk.roadbuddy.presentation.map.RequestsMapViewModel
 import ru.vlyashuk.roadbuddy.presentation.myrequests.MyRequestsViewModel
+import ru.vlyashuk.roadbuddy.presentation.profile.ProfileViewModel
 import ru.vlyashuk.roadbuddy.presentation.register.RegisterViewModel
 import ru.vlyashuk.roadbuddy.presentation.session.SessionViewModel
 
@@ -100,6 +101,7 @@ val appModule = module {
     viewModelOf(::MyRequestsViewModel)
     viewModelOf(::ActiveHelpViewModel)
     viewModelOf(::HistoryViewModel)
+    viewModelOf(::ProfileViewModel)
     viewModelOf(::CreateViewModel)
     viewModel { (requestId: String) ->
         DetailsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), requestId)
