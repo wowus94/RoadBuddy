@@ -7,6 +7,8 @@ import org.koin.dsl.module
 import ru.vlyashuk.roadbuddy.data.connectivity.ConnectivityObserver
 import ru.vlyashuk.roadbuddy.data.connectivity.createConnectivityObserver
 import ru.vlyashuk.roadbuddy.data.local.database.AppDatabase
+import ru.vlyashuk.roadbuddy.data.push.PushTokenRegistrar
+import ru.vlyashuk.roadbuddy.data.push.PushTokenRemoteDataSource
 import ru.vlyashuk.roadbuddy.data.local.database.getDatabaseBuilder
 import ru.vlyashuk.roadbuddy.data.local.database.getRoomDatabase
 import ru.vlyashuk.roadbuddy.data.sync.RequestsSyncer
@@ -58,6 +60,8 @@ val appModule = module {
     single { get<AppDatabase>().roadRequestDao() }
     single<ConnectivityObserver> { createConnectivityObserver() }
     single { RequestsSyncer(get(), get(), get()) }
+    single { PushTokenRemoteDataSource() }
+    single { PushTokenRegistrar(get(), get()) }
 
     // Repository
     single<RoadRequestRepository> {

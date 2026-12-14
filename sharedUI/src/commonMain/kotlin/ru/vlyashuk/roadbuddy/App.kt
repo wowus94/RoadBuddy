@@ -33,6 +33,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.koinConfiguration
 import ru.vlyashuk.roadbuddy.data.connectivity.ConnectivityObserver
+import ru.vlyashuk.roadbuddy.data.push.PushTokenRegistrar
 import ru.vlyashuk.roadbuddy.data.sync.RequestsSyncer
 import ru.vlyashuk.roadbuddy.di.appModule
 import ru.vlyashuk.roadbuddy.presentation.activehelp.ActiveHelpScreen
@@ -81,9 +82,16 @@ fun App(
             val connectivityObserver = koinInject<ConnectivityObserver>()
             val isOnline by connectivityObserver.isOnline.collectAsState()
             val requestsSyncer = koinInject<RequestsSyncer>()
+            val pushTokenRegistrar = koinInject<PushTokenRegistrar>()
 
             LaunchedEffect(Unit) {
                 requestsSyncer.start()
+            }
+
+            LaunchedEffect(sessionState is SessionState.Authenticated) {
+                if (sessionState is SessionState.Authenticated) {
+                    pushTokenRegistrar.registerCurrentDevice()
+                }
             }
 
             val feedBackStack = rememberNavBackStack(navConfig, Route.Home)
