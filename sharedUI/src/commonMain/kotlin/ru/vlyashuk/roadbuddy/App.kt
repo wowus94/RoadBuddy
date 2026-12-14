@@ -49,6 +49,7 @@ import ru.vlyashuk.roadbuddy.presentation.login.LoginScreen
 import ru.vlyashuk.roadbuddy.presentation.map.RequestsMapScreen
 import ru.vlyashuk.roadbuddy.presentation.myrequests.MyRequestsScreen
 import ru.vlyashuk.roadbuddy.presentation.navigation.Route
+import ru.vlyashuk.roadbuddy.presentation.profile.ProfileScreen
 import ru.vlyashuk.roadbuddy.presentation.register.RegisterScreen
 import ru.vlyashuk.roadbuddy.presentation.session.SessionState
 import ru.vlyashuk.roadbuddy.presentation.session.SessionViewModel
@@ -98,6 +99,7 @@ fun App(
             val myRequestsBackStack = rememberNavBackStack(navConfig, Route.MyRequests)
             val activeHelpBackStack = rememberNavBackStack(navConfig, Route.ActiveHelp)
             val historyBackStack = rememberNavBackStack(navConfig, Route.History)
+            val profileBackStack = rememberNavBackStack(navConfig, Route.Profile)
             val authBackStack = rememberNavBackStack(navConfig, Route.Login)
 
             var selectedTabName by rememberSaveable { mutableStateOf(AppTab.FEED.name) }
@@ -107,6 +109,7 @@ fun App(
                 AppTab.MY_REQUESTS -> myRequestsBackStack
                 AppTab.ACTIVE_HELP -> activeHelpBackStack
                 AppTab.HISTORY -> historyBackStack
+                AppTab.PROFILE -> profileBackStack
             }
 
             val entryDecorators: List<NavEntryDecorator<NavKey>> = listOf(
@@ -198,6 +201,9 @@ private fun appEntryProvider(backStack: NavBackStack<NavKey>) = entryProvider<Na
         HistoryScreen(
             onNavigateToDetails = { id -> backStack.add(Route.Details(id)) }
         )
+    }
+    entry<Route.Profile> {
+        ProfileScreen()
     }
     entry<Route.Details> { key ->
         DetailsScreen(

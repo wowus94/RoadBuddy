@@ -114,4 +114,15 @@
     <string name="auth_error_password_too_short">Password must be at least 6 characters</string>
     <string name="auth_error_confirm_required">Confirm your password</string>
     <string name="auth_error_passwords_mismatch">Passwords do not match</string>
+
+    <!-- Profile Screen -->
+    <string name="nav_profile">Profile</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_account_section">Account</string>
+    <string name="profile_account_subtitle">RoadBuddy account</string>
+    <string name="profile_stats_section">Statistics</string>
+    <string name="profile_created_requests">Created</string>
+    <string name="profile_active_help">Helping now</string>
+    <string name="profile_completed_requests">Completed</string>
+    <string name="profile_email_unknown">Email not specified</string>
 </resources>

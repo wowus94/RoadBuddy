@@ -17,9 +17,11 @@ import roadbuddy.sharedui.generated.resources.history
 import roadbuddy.sharedui.generated.resources.ic_groups
 import roadbuddy.sharedui.generated.resources.ic_history
 import roadbuddy.sharedui.generated.resources.ic_home
+import roadbuddy.sharedui.generated.resources.ic_person
 import roadbuddy.sharedui.generated.resources.ic_view_list
 import roadbuddy.sharedui.generated.resources.nav_active_help
 import roadbuddy.sharedui.generated.resources.nav_my_requests
+import roadbuddy.sharedui.generated.resources.nav_profile
 import ru.vlyashuk.roadbuddy.presentation.navigation.Route
 import ru.vlyashuk.roadbuddy.theme.RoadBuddyTheme
 
@@ -31,7 +33,8 @@ enum class AppTab(
     FEED(Route.Home, Res.string.feed, Res.drawable.ic_home),
     MY_REQUESTS(Route.MyRequests, Res.string.nav_my_requests, Res.drawable.ic_view_list),
     ACTIVE_HELP(Route.ActiveHelp, Res.string.nav_active_help, Res.drawable.ic_groups),
-    HISTORY(Route.History, Res.string.history, Res.drawable.ic_history)
+    HISTORY(Route.History, Res.string.history, Res.drawable.ic_history),
+    PROFILE(Route.Profile, Res.string.nav_profile, Res.drawable.ic_person)
 }
 
 @Composable
