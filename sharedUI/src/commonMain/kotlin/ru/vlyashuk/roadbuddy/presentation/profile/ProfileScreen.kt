@@ -16,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -29,9 +30,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -39,12 +44,15 @@ import roadbuddy.sharedui.generated.resources.Res
 import roadbuddy.sharedui.generated.resources.auth_email
 import roadbuddy.sharedui.generated.resources.cancel
 import roadbuddy.sharedui.generated.resources.ic_email
+import roadbuddy.sharedui.generated.resources.ic_photo_camera
 import roadbuddy.sharedui.generated.resources.logout
 import roadbuddy.sharedui.generated.resources.logout_confirm_desc
 import roadbuddy.sharedui.generated.resources.logout_confirm_title
 import roadbuddy.sharedui.generated.resources.profile_account_section
 import roadbuddy.sharedui.generated.resources.profile_account_subtitle
 import roadbuddy.sharedui.generated.resources.profile_active_help
+import roadbuddy.sharedui.generated.resources.profile_avatar_content_description
+import roadbuddy.sharedui.generated.resources.profile_change_avatar
 import roadbuddy.sharedui.generated.resources.profile_completed_requests
 import roadbuddy.sharedui.generated.resources.profile_created_requests
 import roadbuddy.sharedui.generated.resources.profile_email_unknown
@@ -61,6 +69,7 @@ fun ProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    val pickAvatar = rememberAvatarPicker(onAvatarPicked = viewModel::onAvatarPicked)
 
     Scaffold(
         containerColor = RoadBuddyTheme.colors.background,
@@ -90,7 +99,14 @@ fun ProfileScreen(
                     .padding(bottom = RoadBuddyTheme.spacing.large),
                 verticalArrangement = Arrangement.spacedBy(RoadBuddyTheme.spacing.medium)
             ) {
-                ProfileHeader(email = state.user?.email)
+                ProfileHeader(
+                    email = state.user?.email,
+                    avatarBase64 = state.user?.avatarBase64,
+                    isUploadingAvatar = state.isUploadingAvatar,
+                    onPickAvatar = {
+                        if (!state.isUploadingAvatar) pickAvatar()
+                    }
+                )
 
                 Text(
                     text = stringResource(Res.string.profile_stats_section),
@@ -248,10 +264,19 @@ fun ProfileScreen(
     }
 }
 
+@OptIn(ExperimentalEncodingApi::class)
 @Composable
 private fun ProfileHeader(
-    email: String?
+    email: String?,
+    avatarBase64: String?,
+    isUploadingAvatar: Boolean,
+    onPickAvatar: () -> Unit
 ) {
+    val avatarBytes = remember(avatarBase64) {
+        avatarBase64
+            ?.takeIf { it.isNotBlank() }
+            ?.let { encoded -> runCatching { Base64.Default.decode(encoded) }.getOrNull() }
+    }
     RoadBuddyCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -260,20 +285,64 @@ private fun ProfileHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(RoadBuddyTheme.spacing.small)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(CircleShape)
-                    .background(RoadBuddyTheme.colors.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = avatarInitial(email),
-                    style = RoadBuddyTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = RoadBuddyTheme.colors.onPrimaryContainer
-                )
+            Box(modifier = Modifier.size(88.dp)) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(CircleShape)
+                        .background(RoadBuddyTheme.colors.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = avatarInitial(email),
+                        style = RoadBuddyTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = RoadBuddyTheme.colors.onPrimaryContainer
+                    )
+                    if (avatarBytes != null) {
+                        AsyncImage(
+                            model = avatarBytes,
+                            contentDescription = stringResource(
+                                Res.string.profile_avatar_content_description
+                            ),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize()
+                        )
+                    }
+                    if (isUploadingAvatar) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    RoadBuddyTheme.colors.scrim.copy(alpha = 0.4f)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(28.dp),
+                                color = RoadBuddyTheme.colors.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        }
+                    }
+                }
+                Surface(
+                    onClick = onPickAvatar,
+                    enabled = !isUploadingAvatar,
+                    shape = CircleShape,
+                    color = RoadBuddyTheme.colors.primary,
+                    contentColor = RoadBuddyTheme.colors.onPrimary,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(30.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_photo_camera),
+                        contentDescription = stringResource(Res.string.profile_change_avatar),
+                        modifier = Modifier.padding(7.dp)
+                    )
+                }
             }
 
             Text(

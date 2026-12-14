@@ -125,4 +125,6 @@
     <string name="profile_active_help">Помогаю</string>
     <string name="profile_completed_requests">Завершено</string>
     <string name="profile_email_unknown">Эл. почта не указана</string>
+    <string name="profile_change_avatar">Изменить фото</string>
+    <string name="profile_avatar_content_description">Фото профиля</string>
 </resources>

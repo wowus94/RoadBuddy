@@ -28,6 +28,7 @@
 ### Аккаунт
 - Регистрация и вход по email/паролю (Firebase Authentication)
 - Сброс пароля
+- Аватар профиля: смена фото, сжатое изображение (до 700 КБ) хранится в base64 в Cloud Firestore
 - Экран «Мои заявки» с фильтрами и сортировкой
 - Локализация интерфейса: **русский / английский**
 
@@ -131,6 +132,12 @@ RoadBuddy/
 
 Firebase уже настроен: `androidApp/google-services.json` и `iosApp/iosApp/GoogleService-Info.plist` в репозитории. При смене проекта Firebase обновите оба файла.
 
+Аватары хранятся в base64 в документе `users/{uid}` (запись и чтение только владельцу, размер строки ограничен правилами). Правила описаны в `firestore.rules`. Примените правила командой:
+
+```bash
+firebase deploy --only firestore:rules
+```
+
 ### iOS
 
 1. Откройте `iosApp/iosApp.xcodeproj` в Xcode
@@ -150,6 +157,7 @@ Firebase уже настроен: `androidApp/google-services.json` и `iosApp/i
 - **Room как single source of truth** — UI никогда не читает Firestore напрямую, поэтому списки работают офлайн и мгновенно реагируют на локальные изменения
 - **Деструктивная миграция БД** — кэш пересоздаётся из сети, миграции не нужны (`fallbackToDestructiveMigration`)
 - **Geohash-кластеризация** — маркеры на карте группируются по префиксам geohash, радиус считается через haversine
+- **Аватары без Firebase Storage** — фото сжимается до 512 px JPEG на устройстве и хранится в base64 в `users/{uid}` (работает на бесплатном плане Spark; лимит документа Firestore — 1 МиБ)
 - **Navigation 3** — типобезопасные маршруты (`@Serializable Route : NavKey`)
 
 ---

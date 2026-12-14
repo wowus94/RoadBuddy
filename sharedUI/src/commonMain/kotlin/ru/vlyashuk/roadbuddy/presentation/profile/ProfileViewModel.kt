@@ -17,6 +17,7 @@ import ru.vlyashuk.roadbuddy.domain.usecase.GetRequestsUseCase
 import ru.vlyashuk.roadbuddy.domain.usecase.RefreshRequestsUseCase
 import ru.vlyashuk.roadbuddy.domain.usecase.auth.GetCurrentUserUseCase
 import ru.vlyashuk.roadbuddy.domain.usecase.auth.SignOutUseCase
+import ru.vlyashuk.roadbuddy.domain.usecase.auth.UploadAvatarUseCase
 import ru.vlyashuk.roadbuddy.presentation.error.toMessage
 
 data class ProfileUiState(
@@ -27,6 +28,7 @@ data class ProfileUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isSigningOut: Boolean = false,
+    val isUploadingAvatar: Boolean = false,
     val error: String? = null
 )
 
@@ -34,7 +36,8 @@ class ProfileViewModel(
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val getRequestsUseCase: GetRequestsUseCase,
     private val refreshRequestsUseCase: RefreshRequestsUseCase,
-    private val signOutUseCase: SignOutUseCase
+    private val signOutUseCase: SignOutUseCase,
+    private val uploadAvatarUseCase: UploadAvatarUseCase
 ) : ViewModel() {
 
     private val _user = MutableStateFlow<AuthUser?>(null)
@@ -42,6 +45,7 @@ class ProfileViewModel(
     private val _isLoading = MutableStateFlow(false)
     private val _isRefreshing = MutableStateFlow(false)
     private val _isSigningOut = MutableStateFlow(false)
+    private val _isUploadingAvatar = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
 
     @Suppress("UNCHECKED_CAST")
@@ -51,6 +55,7 @@ class ProfileViewModel(
         _isLoading,
         _isRefreshing,
         _isSigningOut,
+        _isUploadingAvatar,
         _error
     ) { array ->
         val user = array[0] as AuthUser?
@@ -58,7 +63,8 @@ class ProfileViewModel(
         val loading = array[2] as Boolean
         val refreshing = array[3] as Boolean
         val signingOut = array[4] as Boolean
-        val err = array[5] as String?
+        val uploadingAvatar = array[5] as Boolean
+        val err = array[6] as String?
 
         val uid = user?.uid?.takeIf { it.isNotBlank() }
         ProfileUiState(
@@ -80,6 +86,7 @@ class ProfileViewModel(
             isLoading = loading,
             isRefreshing = refreshing,
             isSigningOut = signingOut,
+            isUploadingAvatar = uploadingAvatar,
             error = err
         )
     }.stateIn(
@@ -137,6 +144,22 @@ class ProfileViewModel(
                 signOutUseCase()
             } finally {
                 _isSigningOut.value = false
+            }
+        }
+    }
+
+    fun onAvatarPicked(avatar: PickedAvatar) {
+        if (_isUploadingAvatar.value) return
+        viewModelScope.launch {
+            _isUploadingAvatar.value = true
+            _error.value = null
+            try {
+                when (val result = uploadAvatarUseCase(avatar.bytes, avatar.contentType)) {
+                    is AppResult.Success -> Unit
+                    is AppResult.Failure -> _error.value = result.error.toMessage()
+                }
+            } finally {
+                _isUploadingAvatar.value = false
             }
         }
     }
