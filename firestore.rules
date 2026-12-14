@@ -1,0 +1,176 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Safe getters: legacy documents may lack these fields.
+    function resAuthor() {
+      return resource.data.get('authorId', '');
+    }
+
+    function resHelper() {
+      return resource.data.get('helperId', '');
+    }
+
+    function resStatus() {
+      // Legacy documents predate the status field; treat them as OPEN.
+      return resource.data.get('status', 'OPEN');
+    }
+
+    function isAuthor() {
+      return signedIn() && resAuthor() == request.auth.uid;
+    }
+
+    function isHelper() {
+      return signedIn() && resHelper() == request.auth.uid;
+    }
+
+    function immutableFieldsUnchanged() {
+      // createdAt is intentionally not compared: legacy documents may store it
+      // as a string or a Timestamp with sub-millisecond precision, and the
+      // client serializer normalizes it to milliseconds on every write.
+      return request.resource.data.get('authorId', '') == resAuthor() &&
+        (request.resource.data.get('id', '') == resource.data.get('id', '') ||
+         resource.data.get('id', '') == '');
+    }
+
+    // Status transitions mirror RequestStatusTransitions in the app:
+    // OPEN -> IN_PROGRESS (any user claims; author assigns a helper via selectHelper),
+    // OPEN -> CANCELLED (author),
+    // IN_PROGRESS -> COMPLETED (author/helper), IN_PROGRESS -> CANCELLED (author),
+    // IN_PROGRESS -> OPEN (author releases / helper declines),
+    // COMPLETED|CANCELLED -> OPEN (author reopens).
+    function statusTransitionAllowed() {
+      let from = resStatus();
+      let to = request.resource.data.get('status', '');
+      return (
+        (from == 'OPEN' && to == 'IN_PROGRESS' &&
+          ((!isAuthor() && !isHelper()) ||
+           (isAuthor() && request.resource.data.get('helperId', '') != ''))) ||
+        (from == 'OPEN' && to == 'CANCELLED' && isAuthor()) ||
+        (from == 'IN_PROGRESS' && to == 'COMPLETED' && (isAuthor() || isHelper())) ||
+        (from == 'IN_PROGRESS' && to == 'CANCELLED' && isAuthor()) ||
+        (from == 'IN_PROGRESS' && to == 'OPEN' && (isAuthor() || isHelper())) ||
+        (from == 'COMPLETED' && to == 'OPEN' && isAuthor()) ||
+        (from == 'CANCELLED' && to == 'OPEN' && isAuthor())
+      );
+    }
+
+    function expectedHelperId() {
+      return (
+        request.resource.data.get('status', '') == 'OPEN' ? '' :
+        (resStatus() == 'OPEN' &&
+         request.resource.data.get('status', '') == 'IN_PROGRESS')
+          ? (isAuthor() ? request.resource.data.get('helperId', '') : request.auth.uid) :
+        resHelper()
+      );
+    }
+
+    function statusChangeValid() {
+      return request.resource.data.get('status', '') != resStatus() &&
+        statusTransitionAllowed() &&
+        request.resource.data.get('helperId', '') == expectedHelperId() &&
+        immutableFieldsUnchanged() &&
+        // All DTO fields are allowed to appear in the diff: legacy documents
+        // may lack optional fields (geo, contact, type) that the client
+        // serializer always writes, which would otherwise fail hasOnly().
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'id', 'title', 'description', 'type', 'latitude', 'longitude',
+            'geohash', 'authorId', 'authorName', 'contact', 'helperId',
+            'status', 'createdAt', 'updatedAt'
+          ]);
+    }
+
+    // Author reassigns the helper while the request stays IN_PROGRESS
+    // (selectHelper on an already active request).
+    function helperReassignValid() {
+      return isAuthor() &&
+        resStatus() == 'IN_PROGRESS' &&
+        request.resource.data.get('status', '') == 'IN_PROGRESS' &&
+        request.resource.data.get('helperId', '') is string &&
+        request.resource.data.get('helperId', '') != '' &&
+        request.resource.data.get('helperId', '') != resHelper() &&
+        immutableFieldsUnchanged() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'id', 'title', 'description', 'type', 'latitude', 'longitude',
+            'geohash', 'authorId', 'authorName', 'contact', 'helperId',
+            'status', 'createdAt', 'updatedAt'
+          ]);
+    }
+
+    function validType() {
+      return request.resource.data.get('type', '') in ['TOWING', 'FUEL', 'BATTERY', 'TIRE', 'OTHER'];
+    }
+
+    function contentEditValid() {
+      return request.resource.data.get('status', '') == resStatus() &&
+        request.resource.data.get('helperId', '') == resHelper() &&
+        immutableFieldsUnchanged() &&
+        validType() &&
+        isAuthor();
+    }
+
+    match /fcmTokens/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // User profile data, including avatar stored as base64 (Firestore doc limit 1 MiB).
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create, update: if signedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.get('avatarBase64', '') is string &&
+        request.resource.data.get('avatarBase64', '').size() <= 960000;
+
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /requests/{requestId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() &&
+        request.resource.data.get('id', '') == requestId &&
+        request.resource.data.get('authorId', '') == request.auth.uid &&
+        request.resource.data.get('helperId', 'x') == '' &&
+        request.resource.data.get('status', '') == 'OPEN' &&
+        request.resource.data.get('title', '') is string &&
+        request.resource.data.get('title', '').size() > 0 &&
+        validType() &&
+        request.resource.data.keys().hasAll([
+          'id', 'title', 'description', 'type', 'authorId', 'authorName',
+          'contact', 'helperId', 'status', 'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if statusChangeValid() ||
+        helperReassignValid() ||
+        contentEditValid();
+
+      allow delete: if isAuthor();
+
+      match /responses/{responseId} {
+        allow read: if signedIn();
+
+        allow create: if signedIn() &&
+          request.resource.data.get('id', '') == responseId &&
+          request.resource.data.get('requestId', '') == requestId &&
+          request.resource.data.get('helperId', '') == request.auth.uid &&
+          get(/databases/$(database)/documents/requests/$(requestId)).data.get('status', '') == 'OPEN' &&
+          get(/databases/$(database)/documents/requests/$(requestId)).data.get('authorId', '') != request.auth.uid;
+
+        allow update: if false;
+
+        allow delete: if signedIn() && (
+          request.auth.uid == get(/databases/$(database)/documents/requests/$(requestId)).data.get('authorId', '') ||
+          request.auth.uid == resource.data.get('helperId', '')
+        );
+      }
+    }
+  }
+}

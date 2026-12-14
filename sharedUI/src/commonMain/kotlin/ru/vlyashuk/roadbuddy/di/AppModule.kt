@@ -39,6 +39,7 @@ import ru.vlyashuk.roadbuddy.domain.usecase.auth.ResetPasswordUseCase
 import ru.vlyashuk.roadbuddy.domain.usecase.auth.SignInUseCase
 import ru.vlyashuk.roadbuddy.domain.usecase.auth.SignOutUseCase
 import ru.vlyashuk.roadbuddy.domain.usecase.auth.SignUpUseCase
+import ru.vlyashuk.roadbuddy.domain.usecase.auth.UploadAvatarUseCase
 import ru.vlyashuk.roadbuddy.presentation.activehelp.ActiveHelpViewModel
 import ru.vlyashuk.roadbuddy.presentation.create.CreateViewModel
 import ru.vlyashuk.roadbuddy.presentation.details.DetailsViewModel
@@ -92,6 +93,7 @@ val appModule = module {
     factoryOf(::SignOutUseCase)
     factoryOf(::GetCurrentUserUseCase)
     factoryOf(::ResetPasswordUseCase)
+    factoryOf(::UploadAvatarUseCase)
 
     // ViewModel
     viewModelOf(::SessionViewModel)

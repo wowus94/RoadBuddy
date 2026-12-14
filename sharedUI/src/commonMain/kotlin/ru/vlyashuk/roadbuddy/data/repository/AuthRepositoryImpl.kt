@@ -2,6 +2,7 @@ package ru.vlyashuk.roadbuddy.data.repository
 
 import kotlinx.coroutines.flow.Flow
 import ru.vlyashuk.roadbuddy.data.remote.auth.RemoteAuthDataSource
+import ru.vlyashuk.roadbuddy.domain.error.AppResult
 import ru.vlyashuk.roadbuddy.domain.model.AuthUser
 import ru.vlyashuk.roadbuddy.domain.repository.AuthRepository
 
@@ -32,5 +33,9 @@ class AuthRepositoryImpl(
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
         return remoteAuthDataSource.sendPasswordResetEmail(email)
+    }
+
+    override suspend fun uploadAvatar(imageBytes: ByteArray, contentType: String): AppResult<Unit> {
+        return remoteAuthDataSource.uploadAvatar(imageBytes, contentType)
     }
 }
